@@ -1,0 +1,74 @@
+# Esperanto feature-augmented grammar for the Earley parser.
+# Features: case (nom/acc), number (sg/pl), tense, mood, type, lemma.
+%language Esperanto
+%start Text
+%fragment Fragment
+
+Text -> Sentence
+Text -> Sentence Text
+
+Fragment -> NP
+Fragment -> Nbar
+Fragment -> ADJ
+Fragment -> PP
+Fragment -> ABBR
+Fragment -> Sentence
+
+Sentence -> Declarative "."
+Sentence -> Question "?"
+Sentence -> Imperative "!"
+Sentence -> "se" Clause "," Clause "."
+
+Declarative -> Clause
+Imperative -> VP[mood=imper]
+
+Question -> PART[type=question] Clause
+Question -> Clause
+
+Clause -> NP[case=nom, number=?n] VP[mood=ind]
+Clause -> NP[case=nom, number=?n] VP[mood=cond]
+Clause -> NP[case=nom, number=?n] ADV[type=neg] VP[mood=ind]
+Clause -> NP[case=nom, number=?n] ADV[type=neg] VP[mood=cond]
+
+# Copular clauses. Adjectives agree with the subject in case and number.
+Clause -> NP[case=nom, number=?n] VERB[lemma=esti, mood=ind, tense=?t] ADJ[case=nom, number=?n]
+Clause -> NP[case=nom, number=?n] VERB[lemma=esti, mood=ind, tense=?t] NP[case=nom, number=?n]
+Clause -> VERB[lemma=esti, mood=ind, tense=?t] NP[case=nom]
+
+# Noun phrases expose case and number to their parents.
+NP[case=?c, number=?n] -> DET Nbar[case=?c, number=?n]
+NP[case=?c, number=?n] -> DET ADJ[case=?c, number=?n] Nbar[case=?c, number=?n]
+NP[case=?c, number=?n] -> ADJ[case=?c, number=?n] Nbar[case=?c, number=?n]
+NP[case=?c, number=?n] -> Nbar[case=?c, number=?n]
+NP[case=?c, number=?n] -> NUM Nbar[case=?c, number=?n]
+NP[case=?c, number=?n] -> PRON[case=?c, number=?n]
+NP[case=?c, number=?n] -> PROPN[case=?c, number=?n]
+NP[case=?c, number=?n] -> PROPN[case=?c, number=?n] PROPN[case=?c, number=?n]
+NP[case=?c, number=?n] -> ABBR
+NP[case=?c, number=?n] -> NP[case=?c, number=?n] PP
+NP[case=?c, number=pl] -> NP[case=?c] CONJ NP[case=?c]
+NP[case=?c, number=pl] -> NP[case=?c] "," NP[case=?c] CONJ NP[case=?c]
+NP[case=?c, number=pl] -> NP[case=?c] "," NP[case=?c] "," CONJ NP[case=?c]
+
+Nbar[case=?c, number=?n] -> NOUN[case=?c, number=?n]
+Nbar[case=?c, number=?n] -> ADJ[case=?c, number=?n] Nbar[case=?c, number=?n]
+
+# Esperanto prepositions take the nominative.
+PP -> PREP NP[case=nom]
+
+# The general verb rules exclude the copula lemma=esti, which has its own rules.
+VP[mood=ind, tense=?t] -> VERB[lemma!=esti, mood=ind, tense=?t]
+VP[mood=ind, tense=?t] -> VERB[lemma!=esti, mood=ind, tense=?t] NP[case=acc]
+VP[mood=ind, tense=?t] -> VERB[lemma!=esti, mood=ind, tense=?t] PP
+VP[mood=ind, tense=?t] -> VERB[lemma!=esti, mood=ind, tense=?t] NP[case=acc] PP
+VP[mood=ind, tense=?t] -> VERB[lemma!=esti, mood=ind, tense=?t] ADV
+VP[mood=ind, tense=?t] -> VERB[lemma!=esti, mood=ind, tense=?t] NP[case=acc] ADV
+
+VP[mood=cond] -> VERB[lemma!=esti, mood=cond]
+VP[mood=cond] -> VERB[lemma!=esti, mood=cond] NP[case=acc]
+
+VP[mood=imper] -> VERB[mood=imper]
+VP[mood=imper] -> VERB[mood=imper] NP[case=acc]
+
+VP[mood=inf] -> VERB[mood=inf]
+VP[mood=inf] -> VERB[mood=inf] NP[case=acc]

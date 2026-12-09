@@ -1,0 +1,84 @@
+# English feature-augmented grammar for the Earley parser.
+# Features: number, person, tense, form, case, type.
+%language English
+%start Text
+%fragment Fragment
+
+# A chunk can contain more than one sentence when an abbreviation period
+# such as "p.m." bridged them during tokenization.
+Text -> Sentence
+Text -> Sentence Text
+
+Fragment -> NP
+Fragment -> Nbar
+Fragment -> ADJ
+Fragment -> PP
+Fragment -> VP[form=base]
+Fragment -> Sentence
+
+Sentence -> Declarative "."
+Sentence -> Question "?"
+Sentence -> Exclamation "!"
+Sentence -> Imperative "."
+
+Declarative -> Clause
+Exclamation -> Clause
+Imperative -> VP[form=base]
+
+# Subjects and finite verb phrases agree in number and person.
+Clause -> NP[case=nom, number=?n, person=?p] VP[form=finite, number=?n, person=?p]
+# Copular clauses: "The answer is no." / "The fox is brown."
+Clause -> NP[case=nom, number=?n, person=?p] AUX[form=finite, number=?n, person=?p, tense=?t] Predicate
+
+Predicate -> ADJ
+Predicate -> NP
+Predicate -> PP
+Predicate -> ADV[type=answer]
+
+Question -> AUX[form=finite, tense=?t] NP[case=nom, number=?n, person=?p] VP[form=base]
+
+# Nominal phrases expose case, number, and person to their parents.
+NP[case=?c, number=?n, person=?p] -> PRON[case=?c, number=?n, person=?p]
+NP[number=?n, person=3] -> DET[number=?n] Nbar[number=?n]
+NP[number=?n, person=3] -> Nbar[number=?n]
+NP[number=?n, person=3] -> PROPN[number=?n]
+NP[number=?n, person=3] -> PROPN[number=?n] PROPN[number=?n]
+NP[number=?n, person=3] -> PROPN[number=?n] "'s" Nbar[number=?n]
+NP[number=?n, person=3] -> NUM Nbar[number=?n]
+NP[number=?n, person=3] -> TIME[number=?n]
+NP[number=sg, person=3] -> NUM TIME[number=sg]
+NP[number=?n, person=?p] -> NP[number=?n, person=?p] PP
+NP[number=pl, person=3] -> NP CONJ NP
+
+Nbar[number=?n] -> NOUN[number=?n]
+Nbar[number=?n] -> ADJ Nbar[number=?n]
+Nbar[number=?n] -> NOUN Nbar[number=?n]
+
+PP -> PREP NP[case=acc]
+PP -> "such" "as" NP[case=acc]
+
+# Finite present-tense verb phrases agree with their subjects.
+VP[form=finite, number=?n, person=?p, tense=pres] -> VERB[form=finite, number=?n, person=?p, tense=pres]
+VP[form=finite, number=?n, person=?p, tense=pres] -> VERB[form=finite, number=?n, person=?p, tense=pres] NP[case=acc]
+VP[form=finite, number=?n, person=?p, tense=pres] -> VERB[form=finite, number=?n, person=?p, tense=pres] PP
+VP[form=finite, number=?n, person=?p, tense=pres] -> VERB[form=finite, number=?n, person=?p, tense=pres] NP[case=acc] PP
+
+# Finite past-tense verb phrases do not agree in English.
+VP[form=finite, tense=past] -> VERB[form=finite, tense=past]
+VP[form=finite, tense=past] -> VERB[form=finite, tense=past] NP[case=acc]
+VP[form=finite, tense=past] -> VERB[form=finite, tense=past] PP
+VP[form=finite, tense=past] -> VERB[form=finite, tense=past] NP[case=acc] PP
+
+# Auxiliary + base / gerund / past participle.
+VP[form=finite, number=?n, person=?p, tense=?t] -> AUX[form=finite, number=?n, person=?p, tense=?t] VP[form=base]
+VP[form=finite, number=?n, person=?p, tense=?t] -> AUX[form=finite, number=?n, person=?p, tense=?t] ADV[type=neg] VP[form=base]
+VP[form=finite, number=?n, person=?p, tense=pres] -> AUX[form=finite, number=?n, person=?p, tense=pres] VERB[form=gerund]
+VP[form=finite, number=?n, person=?p, tense=pres] -> AUX[form=finite, number=?n, person=?p, tense=pres] VERB[form=gerund] NP[case=acc]
+VP[form=finite, number=?n, person=?p, tense=?t] -> AUX[form=finite, number=?n, person=?p, tense=?t] VERB[form=pastpart]
+VP[form=finite, number=?n, person=?p, tense=?t] -> AUX[form=finite, number=?n, person=?p, tense=?t] VERB[form=pastpart] NP[case=acc]
+
+# Non-finite base forms: after auxiliaries, in imperatives, and as fragments.
+VP[form=base] -> VERB[form=base]
+VP[form=base] -> VERB[form=base] NP[case=acc]
+VP[form=base] -> VERB[form=base] PP
+VP[form=base] -> VERB[form=base] NP[case=acc] PP
